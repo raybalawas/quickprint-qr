@@ -13,25 +13,42 @@ let readyFile = null;
 let cornerPoints = null;
 let activeCorner = null;
 let scanner = null;
+let openCvPromise = null;
 
-const waitForOpenCv = () => new Promise((resolve, reject) => {
-    if (window.cv && window.cv.Mat) {
-        resolve(window.cv);
-        return;
+const waitForOpenCv = () => {
+    if (window.cv?.Mat) {
+        return Promise.resolve(window.cv);
     }
 
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-        attempts++;
-        if (window.cv && window.cv.Mat) {
-            window.clearInterval(timer);
-            resolve(window.cv);
-        } else if (attempts > 600) {
-            window.clearInterval(timer);
+    openCvPromise ??= new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+            window.removeEventListener('opencv-loaded', onLoaded);
             reject(new Error('Document tools are taking too long to load. Check your connection or enable "Already formatted".'));
-        }
-    }, 100);
-});
+        }, 60_000);
+
+        const finish = () => {
+            window.clearTimeout(timeout);
+            window.removeEventListener('opencv-loaded', onLoaded);
+            resolve(window.cv);
+        };
+
+        const onLoaded = () => {
+            if (window.cv?.Mat) {
+                finish();
+                return;
+            }
+
+            if (window.cv) {
+                window.cv.onRuntimeInitialized = finish;
+            }
+        };
+
+        window.addEventListener('opencv-loaded', onLoaded);
+        onLoaded();
+    });
+
+    return openCvPromise;
+};
 
 function setStatus(message, isError = false) {
     status.textContent = message;

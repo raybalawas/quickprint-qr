@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Send document to {{ $shop->shop_name }}</title>
+    <link rel="preload" href="https://docs.opencv.org/4.7.0/opencv.js" as="script" fetchpriority="high">
     @vite(['resources/css/app.css', 'resources/js/scan.js'])
 </head>
 <body class="min-h-screen bg-slate-100">
@@ -43,7 +44,8 @@
     </section>
 </main>
 
-<script src="https://docs.opencv.org/4.7.0/opencv.js" async></script>
+<script src="https://docs.opencv.org/4.7.0/opencv.js" async fetchpriority="high"
+        onload="window.dispatchEvent(new Event('opencv-loaded'))"></script>
 <script src="https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@1.4.0/src/jscanify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 </body>
