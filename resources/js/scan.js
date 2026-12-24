@@ -26,9 +26,9 @@ const waitForOpenCv = () => new Promise((resolve, reject) => {
         if (window.cv && window.cv.Mat) {
             window.clearInterval(timer);
             resolve(window.cv);
-        } else if (attempts > 100) {
+        } else if (attempts > 600) {
             window.clearInterval(timer);
-            reject(new Error('OpenCV did not load. Refresh and try again.'));
+            reject(new Error('Document tools are taking too long to load. Check your connection or enable "Already formatted".'));
         }
     }, 100);
 });
@@ -106,6 +106,10 @@ function drawCorners() {
 
 async function detectCorners() {
     await waitForOpenCv();
+    if (typeof window.jscanify !== 'function') {
+        throw new Error('Document cropper did not load. Enable "Already formatted" or refresh.');
+    }
+
     scanner ??= new window.jscanify();
 
     const mat = window.cv.imread(previewCanvas);
@@ -178,6 +182,10 @@ async function processRawImage() {
     }
 
     await waitForOpenCv();
+    if (typeof window.jscanify !== 'function') {
+        throw new Error('Document cropper did not load. Enable "Already formatted" or refresh.');
+    }
+
     scanner ??= new window.jscanify();
 
     const extracted = scanner.extractPaper(
@@ -197,6 +205,10 @@ async function processRawImage() {
     const context = outputCanvas.getContext('2d');
     context.filter = 'grayscale(1) contrast(1.25) brightness(1.08)';
     context.drawImage(extracted, 0, 0);
+
+    if (!window.jspdf?.jsPDF) {
+        throw new Error('PDF formatter did not load. Enable "Already formatted" or refresh.');
+    }
 
     const pdf = new window.jspdf.jsPDF({
         orientation: 'portrait',
@@ -228,10 +240,21 @@ input.addEventListener('change', async () => {
         return;
     }
 
+    if (skipCrop.checked) {
+        readyFile = selectedFile;
+        sendButton.disabled = false;
+        setStatus('Skip crop enabled. Original file will be sent.');
+        return;
+    }
+
+    setStatus('Processing image...');
+
     try {
         await drawImage(selectedFile);
+        setStatus('Image loaded. Detecting document edges...');
         await detectCorners();
         processButton.disabled = false;
+        setStatus('Document detected. Formatting...');
         await processRawImage();
     } catch (error) {
         setStatus(error.message, true);
