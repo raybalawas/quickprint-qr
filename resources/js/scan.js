@@ -13,43 +13,6 @@ let readyFile = null;
 let cornerPoints = null;
 let activeCorner = null;
 let scanner = null;
-let openCvPromise = null;
-
-const waitForOpenCv = () => {
-    if (window.cv?.Mat) {
-        return Promise.resolve(window.cv);
-    }
-
-    openCvPromise ??= new Promise((resolve, reject) => {
-        const timeout = window.setTimeout(() => {
-            window.removeEventListener('opencv-loaded', onLoaded);
-            reject(new Error('Document tools are taking too long to load. Check your connection or enable "Already formatted".'));
-        }, 60_000);
-
-        const finish = () => {
-            window.clearTimeout(timeout);
-            window.removeEventListener('opencv-loaded', onLoaded);
-            resolve(window.cv);
-        };
-
-        const onLoaded = () => {
-            if (window.cv?.Mat) {
-                finish();
-                return;
-            }
-
-            if (window.cv) {
-                window.cv.onRuntimeInitialized = finish;
-            }
-        };
-
-        window.addEventListener('opencv-loaded', onLoaded);
-        onLoaded();
-    });
-
-    return openCvPromise;
-};
-
 function setStatus(message, isError = false) {
     status.textContent = message;
     status.className = isError ? 'text-sm text-red-600' : 'text-sm text-slate-600';
@@ -122,9 +85,10 @@ function drawCorners() {
 }
 
 async function detectCorners() {
-    await waitForOpenCv();
-    if (typeof window.jscanify !== 'function') {
-        throw new Error('Document cropper did not load. Enable "Already formatted" or refresh.');
+    if (!window.cv?.Mat || typeof window.jscanify !== 'function') {
+        cornerPoints = fallbackCorners(previewCanvas.width, previewCanvas.height);
+        drawCorners();
+        return;
     }
 
     scanner ??= new window.jscanify();
@@ -198,36 +162,31 @@ async function processRawImage() {
         throw new Error('Select an image first.');
     }
 
-    await waitForOpenCv();
-    if (typeof window.jscanify !== 'function') {
-        throw new Error('Document cropper did not load. Enable "Already formatted" or refresh.');
-    }
-
-    scanner ??= new window.jscanify();
-
-    const extracted = scanner.extractPaper(
-        previewCanvas,
-        1240,
-        1754,
-        cornerPoints
-    );
-
-    if (!extracted) {
-        throw new Error('Could not crop this image.');
-    }
-
     const outputCanvas = document.createElement('canvas');
-    outputCanvas.width = extracted.width;
-    outputCanvas.height = extracted.height;
+    outputCanvas.width = 1240;
+    outputCanvas.height = 1754;
     const context = outputCanvas.getContext('2d');
     context.filter = 'grayscale(1) contrast(1.25) brightness(1.08)';
-    context.drawImage(extracted, 0, 0);
 
-    if (!window.jspdf?.jsPDF) {
-        throw new Error('PDF formatter did not load. Enable "Already formatted" or refresh.');
+    if (window.cv?.Mat && typeof window.jscanify === 'function') {
+        scanner ??= new window.jscanify();
+        const extracted = scanner.extractPaper(
+            previewCanvas,
+            outputCanvas.width,
+            outputCanvas.height,
+            cornerPoints
+        );
+
+        if (extracted) {
+            context.drawImage(extracted, 0, 0);
+        } else {
+            drawFullImage(context, outputCanvas);
+        }
+    } else {
+        drawFullImage(context, outputCanvas);
     }
 
-    const pdf = new window.jspdf.jsPDF({
+    const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
@@ -239,6 +198,23 @@ async function processRawImage() {
     readyFile = new File([blob], 'quickprint.pdf', { type: 'application/pdf' });
     sendButton.disabled = false;
     setStatus('Document cropped and formatted. Review corners if needed.');
+}
+
+function drawFullImage(context, outputCanvas) {
+    const sourceWidth = previewCanvas.width;
+    const sourceHeight = previewCanvas.height;
+    const scale = Math.min(
+        outputCanvas.width / sourceWidth,
+        outputCanvas.height / sourceHeight
+    );
+    const width = sourceWidth * scale;
+    const height = sourceHeight * scale;
+    const x = (outputCanvas.width - width) / 2;
+    const y = (outputCanvas.height - height) / 2;
+
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+    context.drawImage(previewCanvas, x, y, width, height);
 }
 
 input.addEventListener('change', async () => {
@@ -335,3 +311,5 @@ sendButton.addEventListener('click', async () => {
         sendButton.disabled = false;
     }
 });
+import { jsPDF } from 'jspdf';
+

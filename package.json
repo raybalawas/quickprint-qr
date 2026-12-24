@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "alpinejs": "^3.17.6",
+        "jspdf": "^4.2.1",
         "laravel-echo": "^2.6.5",
         "pusher-js": "^8.6.0"
     }
