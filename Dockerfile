@@ -26,7 +26,7 @@ FROM php:8.3-fpm-bookworm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nginx supervisor gettext-base libpq-dev libjpeg62-turbo-dev libpng-dev libfreetype6-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install gd pdo_pgsql pgsql \
+    && docker-php-ext-install pcntl gd pdo_pgsql pgsql \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html

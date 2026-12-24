@@ -27,6 +27,8 @@ services:
         value: database
       - key: QUEUE_CONNECTION
         value: sync
+      - key: LOG_CHANNEL
+        value: stderr
       - key: BROADCAST_CONNECTION
         value: reverb
       - key: REVERB_APP_ID
