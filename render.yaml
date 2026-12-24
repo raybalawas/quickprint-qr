@@ -1,0 +1,62 @@
+services:
+  - type: web
+    name: quickprint-qr
+    runtime: docker
+    plan: free
+    region: oregon
+    autoDeploy: true
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: APP_URL
+        value: https://quickprint-qr.onrender.com
+      - key: ASSET_URL
+        value: https://quickprint-qr.onrender.com
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: quickprint-qr-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: BROADCAST_CONNECTION
+        value: reverb
+      - key: REVERB_APP_ID
+        value: quickprint
+      - key: REVERB_APP_KEY
+        value: quickprint-public-key
+      - key: REVERB_APP_SECRET
+        generateValue: true
+      - key: REVERB_SERVER_HOST
+        value: 0.0.0.0
+      - key: REVERB_SERVER_PORT
+        value: 8080
+      - key: REVERB_HOST
+        value: 127.0.0.1
+      - key: REVERB_PORT
+        value: 8080
+      - key: REVERB_SCHEME
+        value: http
+      - key: SUPER_ADMIN_NAME
+        value: QuickPrint Administrator
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: quickprint-qr-db
+    databaseName: quickprint_qr
+    user: quickprint
+    plan: free
+    region: oregon
