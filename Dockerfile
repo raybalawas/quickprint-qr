@@ -12,20 +12,21 @@ FROM composer:2 AS vendor
 
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --ignore-platform-req=ext-gd
 COPY app app
 COPY bootstrap bootstrap
 COPY config config
 COPY database database
 COPY routes routes
 COPY artisan .
-RUN composer dump-autoload --no-dev --optimize
+RUN composer dump-autoload --no-dev --optimize --ignore-platform-req=ext-gd
 
 FROM php:8.3-fpm-bookworm
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx supervisor gettext-base libpq-dev \
-    && docker-php-ext-install pdo_pgsql pgsql \
+    && apt-get install -y --no-install-recommends nginx supervisor gettext-base libpq-dev libjpeg62-turbo-dev libpng-dev libfreetype6-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install gd pdo_pgsql pgsql \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
