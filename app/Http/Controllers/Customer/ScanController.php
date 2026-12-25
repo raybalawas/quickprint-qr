@@ -8,6 +8,7 @@ use App\Models\PrintLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -51,7 +52,7 @@ class ScanController extends Controller
             'created_at' => now(),
         ]);
 
-        broadcast(new DocumentReceived(
+        Event::dispatch(new DocumentReceived(
             shopUuid: $shop_uuid,
             token: $token,
             documentType: $validated['document_type'],
