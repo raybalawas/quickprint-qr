@@ -123,4 +123,40 @@ class PanelAccessTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertForbidden();
     }
+
+    public function test_shop_can_download_and_purge_a_temporary_document(): void
+    {
+        Storage::fake('local');
+
+        $shop = User::factory()->create([
+            'is_active' => true,
+        ]);
+        $token = str_repeat('a', 40);
+        $path = "temp_prints/{$shop->shop_uuid}/{$token}.pdf";
+
+        Storage::disk('local')->put($path, '%PDF-1.4 test');
+
+        $log = PrintLog::create([
+            'shop_id' => $shop->id,
+            'document_type' => 'pdf',
+            'status' => 'received',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($shop)
+            ->get(route('prints.download', ['token' => $token]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertContent('%PDF-1.4 test');
+
+        $this->actingAs($shop)
+            ->post(route('prints.purge', ['token' => $token, 'log' => $log->id]))
+            ->assertOk();
+
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseHas('print_logs', [
+            'id' => $log->id,
+            'status' => 'printed',
+        ]);
+    }
 }

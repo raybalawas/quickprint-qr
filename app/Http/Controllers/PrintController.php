@@ -28,10 +28,12 @@ class PrintController extends Controller
     public function download(Request $request, string $token): Response
     {
         $path = $this->findTempPath($request->user(), $token);
+        $contents = Storage::disk('local')->get($path);
 
-        return response()->file(Storage::disk('local')->path($path), [
+        return response($contents, 200, [
+            'Content-Type' => Storage::disk('local')->mimeType($path) ?: 'application/octet-stream',
             'Cache-Control' => 'no-store, private',
-            'Content-Disposition' => 'inline',
+            'Content-Disposition' => 'inline; filename="'.basename($path).'"',
         ]);
     }
 
